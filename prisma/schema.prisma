@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  tenantId        String    @id @default(uuid())
+  companyName     String
+  contactPerson   String?
+  contactEmail    String?
+  contactPhone    String?
+  subscriptionPlan String?
+  status          String    @default("active")
+  createdAt       DateTime  @default(now())
+
+  users    User[]
+  plumbers Plumber[]
+  customers Customer[]
+  jobs     Job[]
+  payments Payment[]
+  calls    Call[]
+}
+
+model User {
+  userId     String   @id @default(uuid())
+  tenantId   String?  // null for backoffice
+  tenant     Tenant?  @relation(fields: [tenantId], references: [tenantId])
+  email      String   @unique
+  password   String
+  role       String   // backoffice | tenant_admin | plumber
+  plumberId  String?  // if role == plumber, link to plumber record
+  createdAt  DateTime @default(now())
+}
+
+model Plumber {
+  plumberId          String   @id @default(uuid())
+  tenantId           String
+  tenant             Tenant   @relation(fields: [tenantId], references: [tenantId])
+  name               String?
+  phone              String?
+  email              String?
+  skills             String[] @default([])
+  availabilityStatus String   @default("available")
+  rating             Float    @default(0)
+  createdAt          DateTime @default(now())
+
+  jobs Job[]
+}
+
+model Customer {
+  customerId String   @id @default(uuid())
+  tenantId   String
+  tenant     Tenant   @relation(fields: [tenantId], references: [tenantId])
+  name       String
+  phone      String?
+  email      String?
+  address    String?
+  createdAt  DateTime @default(now())
+
+  jobs Job[]
+  calls Call[]
+}
+
+model Job {
+  jobId         String   @id @default(uuid())
+  tenantId      String
+  tenant        Tenant   @relation(fields: [tenantId], references: [tenantId])
+  plumberId     String?
+  plumber       Plumber? @relation(fields: [plumberId], references: [plumberId])
+  customerId    String?
+  customer      Customer? @relation(fields: [customerId], references: [customerId])
+  description   String?
+  serviceType   String?
+  status        String   @default("pending")
+  scheduledTime DateTime?
+  completionTime DateTime?
+  price         Float?
+  paymentStatus String   @default("pending")
+  createdAt     DateTime @default(now())
+
+  payments Payment[]
+}
+
+model Payment {
+  paymentId String   @id @default(uuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [tenantId])
+  jobId     String?
+  job       Job?     @relation(fields: [jobId], references: [jobId])
+  amount    Float
+  method    String?
+  status    String?
+  timestamp DateTime @default(now())
+}
+
+model Call {
+  callId     String   @id @default(uuid())
+  tenantId   String
+  tenant     Tenant   @relation(fields: [tenantId], references: [tenantId])
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [customerId])
+  phone      String?
+  transcript String?
+  intent     String?
+  callTime   DateTime @default(now())
+  duration   Int?
+  callType   String?
+}
